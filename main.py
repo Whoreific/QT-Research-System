@@ -17,8 +17,6 @@ def get_sp500_tickers():
     return tickers
 
 
-tickers = get_sp500_tickers()
-
 def get_history(ticker, period_start, period_end, granularity ="1d"): 
     import yfinance
 
@@ -49,9 +47,6 @@ def get_history(ticker, period_start, period_end, granularity ="1d"):
 import pytz
 from datetime import datetime
 
-period_start = datetime(2025,1,1, tzinfo=pytz.UTC)
-period_end = datetime(2025,1,10, tzinfo=pytz.UTC)
-
 import threading 
 
 def get_histories(tickers, period_starts, period_ends, granularity="1d"): #get histories of multiple tickers in parallel utilizing threading
@@ -69,15 +64,24 @@ def get_histories(tickers, period_starts, period_ends, granularity="1d"): #get h
     [thread.start() for thread in threads]
     [thread.join() for thread in threads]
 
-    return dfs
+    tickers = [tickers[i] for i in range(len(tickers)) if not dfs[i].empty]
+    dfs = [df for df in dfs if not df.empty]
 
-dfs = get_histories(tickers, [period_start]*len(tickers), [period_end]*len(tickers))
-for ticker, df in zip(tickers, dfs):
-    if df is None:
-        print(ticker, "thread did not produce a result")
-    elif df.empty:
-        print(ticker, "returned no data")
+    return tickers,dfs
 
-for ticker, df in zip(tickers, dfs):
-    print("\nTicker:", ticker)
-    print(df)
+def get_ticker_dfs(start,end):
+    tickers = get_sp500_tickers()
+    starts = [start]*len(tickers)
+    ends = [end]*len(tickers)
+    tickers,dfs = get_histories(tickers,starts,ends,granularity="1d")
+    return tickers, {ticker:df for ticker, df in zip(tickers, dfs)}
+
+
+period_start = datetime(2025,1,1, tzinfo=pytz.UTC)
+period_end = datetime(2025,1,10, tzinfo=pytz.UTC)
+
+tickers, ticker_dfs = get_ticker_dfs(start = period_start, end =period_end)
+
+for ticker in tickers:
+    print(f"Ticker : {ticker}")
+    print(ticker_dfs[ticker])
