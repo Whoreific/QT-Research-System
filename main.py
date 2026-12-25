@@ -19,13 +19,14 @@ def get_sp500_tickers():
 
 tickers = get_sp500_tickers()
 
-def get_history(ticker, period_start, period_end, granularity ="1d"):
+def get_history(ticker, period_start, period_end, granularity ="1d"): #granularity is the time period between observations
     import yfinance
     df = yfinance.Ticker(ticker).history(
         start=period_start,
         end=period_end,
-        interval=granularity, auto_adjust = True
-    ).reset_index()
+        interval=granularity,
+        auto_adjust = True
+    ).reset_index() # makes the date column not the index of the DataFrame, but a regular column instead so it can easily be renamed
 
     df = df.rename(columns={
         "Date" : "datetime",
@@ -50,7 +51,22 @@ from datetime import datetime
 period_start = datetime(2020,1,1, tzinfo=pytz.UTC)
 period_end = datetime(2020,1,10, tzinfo=pytz.UTC)
 
+import threading 
 
-for ticker in tickers:
-   df = get_history(ticker, period_start, period_end)
-   print(ticker, df)
+def get_histories(tickers, period_starts, period_ends, granularity="1d"): #get histories of multiple tickers in parallel utilizing threading
+    dfs = [None] * len(tickers)
+    def _helper(i):
+        df = get_history(
+            tickers[i], 
+            period_starts[i],
+            period_ends[i],
+            granularity
+        )
+        dfs[i] = df
+    threads = [threading.Thread(target = _helper, args=(i,)) for i in range(len(tickers))]
+    [thread.start() for thread in threads]
+    [thread.join() for thread in threads]
+    return dfs
+
+dfs = get_histories(tickers, [period_start]*len(tickers), [period_end]*len(tickers))
+print(dfs)
