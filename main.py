@@ -11,7 +11,7 @@ def get_sp500_tickers():
 
     soup = BeautifulSoup(res.content, "html.parser") #res.content is HTML content of the page , parser reads the HTML and works out its structure
     table = soup.find_all("table")[0] #select first table among all the tables on the page 
-    df = pd.read_html(StringIO(str(table))) #tells pandas to read the HTML table and convert it into a DataFrame 
+    df = pd.read_html(StringIO(str(table)))
     tickers = list(df[0].Symbol)
 
     return tickers
@@ -19,15 +19,16 @@ def get_sp500_tickers():
 
 tickers = get_sp500_tickers()
 
-def get_history(ticker, period_start, period_end, granularity ="1d"): #granularity is the time period between observations
+def get_history(ticker, period_start, period_end, granularity ="1d"): 
     import yfinance
+
+    ticker = ticker.replace(".", "-")
     df = yfinance.Ticker(ticker).history(
         start=period_start,
         end=period_end,
         interval=granularity,
         auto_adjust = True
-    ).reset_index() # makes the date column not the index of the DataFrame, but a regular column instead so it can easily be renamed
-
+    ).reset_index()
     df = df.rename(columns={
         "Date" : "datetime",
         "Open" : "open",
@@ -48,14 +49,14 @@ def get_history(ticker, period_start, period_end, granularity ="1d"): #granulari
 import pytz
 from datetime import datetime
 
-period_start = datetime(2020,1,1, tzinfo=pytz.UTC)
-period_end = datetime(2020,1,10, tzinfo=pytz.UTC)
+period_start = datetime(2025,1,1, tzinfo=pytz.UTC)
+period_end = datetime(2025,1,10, tzinfo=pytz.UTC)
 
 import threading 
 
 def get_histories(tickers, period_starts, period_ends, granularity="1d"): #get histories of multiple tickers in parallel utilizing threading
     dfs = [None] * len(tickers)
-    def _helper(i):
+    def _helper(i): #download data for only 1 ticker and place it in its place inside the dfs list
         df = get_history(
             tickers[i], 
             period_starts[i],
@@ -64,9 +65,19 @@ def get_histories(tickers, period_starts, period_ends, granularity="1d"): #get h
         )
         dfs[i] = df
     threads = [threading.Thread(target = _helper, args=(i,)) for i in range(len(tickers))]
+
     [thread.start() for thread in threads]
     [thread.join() for thread in threads]
+
     return dfs
 
 dfs = get_histories(tickers, [period_start]*len(tickers), [period_end]*len(tickers))
-print(dfs)
+for ticker, df in zip(tickers, dfs):
+    if df is None:
+        print(ticker, "thread did not produce a result")
+    elif df.empty:
+        print(ticker, "returned no data")
+
+for ticker, df in zip(tickers, dfs):
+    print("\nTicker:", ticker)
+    print(df)
