@@ -2,6 +2,11 @@ import pandas as pd
 import requests #used to send requests to websites
 from bs4 import BeautifulSoup #helps python examine HTML and extract data from it 
 from io import StringIO
+import yfinance
+import pytz
+from datetime import datetime
+import threading 
+from utils import load_pickle,save_pickle
 
 def get_sp500_tickers():
     res = requests.get(
@@ -17,16 +22,26 @@ def get_sp500_tickers():
     return tickers
 
 
-def get_history(ticker, period_start, period_end, granularity ="1d"): 
-    import yfinance
-
-    ticker = ticker.replace(".", "-")
-    df = yfinance.Ticker(ticker).history(
-        start=period_start,
-        end=period_end,
-        interval=granularity,
-        auto_adjust = True
-    ).reset_index()
+def get_history(ticker, period_start, period_end, granularity ="1d", tries = 0): 
+    try:
+        ticker = ticker.replace(".", "-")
+        df = yfinance.Ticker(ticker).history(
+            start=period_start,
+            end=period_end,
+            interval=granularity,
+            auto_adjust = True
+        ).reset_index()
+    except Exception as err:
+            if tries < 5:
+                return get_history(
+                    ticker,
+                    period_start, 
+                    period_end, 
+                    granularity="1", 
+                    tries = tries + 1
+                )
+            return pd.DataFrame()
+    
     df = df.rename(columns={
         "Date" : "datetime",
         "Open" : "open",
@@ -43,11 +58,6 @@ def get_history(ticker, period_start, period_end, granularity ="1d"):
     df = df.drop(columns=['Dividends', 'Stock Splits'])
     df = df.set_index('datetime', drop = True)
     return df
-
-import pytz
-from datetime import datetime
-
-import threading 
 
 def get_histories(tickers, period_starts, period_ends, granularity="1d"): #get histories of multiple tickers in parallel utilizing threading
     dfs = [None] * len(tickers)
@@ -70,15 +80,20 @@ def get_histories(tickers, period_starts, period_ends, granularity="1d"): #get h
     return tickers,dfs
 
 def get_ticker_dfs(start,end):
-    tickers = get_sp500_tickers()
-    starts = [start]*len(tickers)
-    ends = [end]*len(tickers)
-    tickers,dfs = get_histories(tickers,starts,ends,granularity="1d")
-    return tickers, {ticker:df for ticker, df in zip(tickers, dfs)}
+    try:
+        tickers, ticker_dfs = load_pickle("dataset.obj")
+    except Exception as err :
+        tickers = get_sp500_tickers()
+        starts = [start]*len(tickers)
+        ends = [end]*len(tickers)
+        tickers,dfs = get_histories(tickers,starts,ends,granularity="1d")
+        ticker_dfs = {ticker:df for ticker, df in zip(tickers, dfs)}
+        save_pickle("dataset.obj",(tickers,ticker_dfs))
+    return tickers, ticker_dfs
 
 
-period_start = datetime(2025,1,1, tzinfo=pytz.UTC)
-period_end = datetime(2025,1,10, tzinfo=pytz.UTC)
+period_start = datetime(2020,1,1, tzinfo=pytz.UTC)
+period_end = datetime(2020,12,10, tzinfo=pytz.UTC)
 
 tickers, ticker_dfs = get_ticker_dfs(start = period_start, end =period_end)
 
