@@ -7,6 +7,7 @@ import pytz
 from datetime import datetime
 import threading 
 from utils import load_pickle,save_pickle
+from utils import Alpha
 
 def get_sp500_tickers():
     res = requests.get(
@@ -97,6 +98,9 @@ period_end = datetime(2020,12,10, tzinfo=pytz.UTC)
 
 tickers, ticker_dfs = get_ticker_dfs(start = period_start, end =period_end)
 
-for ticker in tickers:
-    print(f"Ticker : {ticker}")
-    print(ticker_dfs[ticker])
+alpha = Alpha(insts = tickers, dfs = ticker_dfs, start = period_start, end = period_end)
+alpha.run_simulation()
+
+#for ticker in tickers:
+#    print(f"Ticker : {ticker}")
+#    print(ticker_dfs[ticker])
