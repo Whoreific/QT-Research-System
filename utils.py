@@ -29,8 +29,13 @@ class Alpha():
         print(portfolio_df)
 
     def compute_meta_info(self,trade_range) :
-        pass
-        #for insts in self.insts :
+        for inst in self.insts :
+            df = pd.DataFrame(index = trade_range)
+            print(df)
+            print(inst)
+            print(self.dfs[inst])
+            #input("see")
+            #for insts in self.insts :
 
 
 
