@@ -21,7 +21,7 @@ def get_pnl_stats(date, prev, portfolio_df, insts, idx, dfs):
         if units != 0 :
             delta = dfs[inst].loc[date, "close"] - dfs[inst].loc[prev, "close"]
             inst_pnl = delta * units
-            day_pnl = inst_pnl
+            day_pnl += inst_pnl
             nominal_ret += portfolio_df.loc[idx - 1, "{} w".format(inst)] * dfs[inst].loc[date, "ret"]
     capital_ret = nominal_ret * portfolio_df.loc[idx - 1 , "leverage"] 
     portfolio_df.loc[idx, "capital"] = portfolio_df.loc[idx - 1, "capital"] + day_pnl
@@ -43,7 +43,7 @@ class Alpha():
         portfolio_df = pd.DataFrame(index = trade_range)\
             .reset_index()\
             .rename(columns={"index" : "datetime" })
-        portfolio_df.loc[:,"capital"] = 10000
+        portfolio_df.loc[:,"capital"] = 10000.0
         return portfolio_df
 
     def compute_meta_info(self,trade_range) :
@@ -100,14 +100,14 @@ class Alpha():
                 forecast = 1 if inst in alpha_long else (-1 if inst in alpha_short else 0)
                 dollar_allocation = portfolio_df.loc[i,"capital"] / (len(alpha_long) + len(alpha_short))
                 position = forecast * dollar_allocation / self.dfs[inst].loc[date, "close"]
-                portfolio_df.loc[i, inst + "units"] = position
+                portfolio_df.loc[i, "{} units".format(inst)] = position
                 nominal_tot += abs(position * self.dfs[inst].loc[date, "close"])
 
             for inst in eligibles:
-                units = portfolio_df.loc[i , inst + "units"]
+                units = portfolio_df.loc[i ,"{} units".format(inst)]
                 nominal_inst = units * self.dfs[inst].loc[date , "close"]
                 inst_w = nominal_inst/nominal_tot
-                portfolio_df.loc[i, inst + "w"] = inst_w
+                portfolio_df.loc[i, "{} w".format(inst)] = inst_w
 
             portfolio_df.loc[i, "nominal"] = nominal_tot
             portfolio_df.loc[i, "leverage"] = nominal_tot / portfolio_df.loc[i , "capital"]
