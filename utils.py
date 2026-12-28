@@ -1,6 +1,7 @@
 import lzma # compressing data 
 import dill as pickle # saving and loading python objects
 import pandas as pd
+import numpy as np
 
 def load_pickle(path):
     with lzma.open(path,"rb") as fp:
@@ -26,16 +27,19 @@ class Alpha():
             .reset_index()\
             .rename(columns={"index" : "datetime" })
         portfolio_df.loc[:,"capital"] = 10000
-        print(portfolio_df)
+        return portfolio_df
 
     def compute_meta_info(self,trade_range) :
         for inst in self.insts :
-            df = pd.DataFrame(index = trade_range)
-            print(df)
-            print(inst)
-            print(self.dfs[inst])
-            #input("see")
-            #for insts in self.insts :
+            df = pd.DataFrame(index=trade_range)
+            self.dfs[inst].index = self.dfs[inst].index.normalize()
+            self.dfs[inst] = df.join(self.dfs[inst]).ffill().bfill()
+            self.dfs[inst]["ret"] = -1 + self.dfs[inst]["close"]/self.dfs[inst]["close"].shift(1)
+            sampled = self.dfs[inst]["close"] != self.dfs[inst]["close"].shift(1).bfill()
+            eligible = sampled.rolling(5).apply(lambda x: int(np.any(x))).fillna(0)
+            self.dfs[inst]["eligible"] = eligible.astype(int) & (self.dfs[inst]["close"] > 0).astype(int)
+            input(self.dfs[inst])
+        return 
 
 
 
