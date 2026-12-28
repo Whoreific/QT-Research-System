@@ -93,8 +93,8 @@ def get_ticker_dfs(start,end):
     return tickers, ticker_dfs
 
 
-period_start = datetime(2020,1,1, tzinfo=pytz.UTC)
-period_end = datetime(2020,12,10, tzinfo=pytz.UTC)
+period_start = datetime(2010,1,1, tzinfo=pytz.UTC)
+period_end = datetime.now(pytz.UTC)
 
 tickers, ticker_dfs = get_ticker_dfs(start = period_start, end =period_end)
 
